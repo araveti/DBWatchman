@@ -1,0 +1,21 @@
+.venv/
+.idea/
+__pycache__/
+*.py[cod]
+
+logs/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local notebook/demo artifacts copied into the workspace but not needed in Git.
+PyPractice1.ipynb
+KaggleTokenConfig.png
+kaggletoken.txt
+data_report.html
+New Joinee- Data Sheet .xls
+*.csv
+
+*.tmp
+*.log
