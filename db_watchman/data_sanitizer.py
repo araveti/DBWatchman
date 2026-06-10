@@ -23,17 +23,28 @@ class _ColumnProfile:
     """Internal accumulator used to profile a column across streamed chunks."""
 
     name: str
+    max_tracked_values: int = 5_000
     total_values: int = 0
     non_null_count: int = 0
     null_count: int = 0
     inferred_type_votes: Counter[str] = field(default_factory=Counter)
+    value_counts: Counter[str] = field(default_factory=Counter)
+    representative_samples: list[str] = field(default_factory=list)
+    numeric_min: float | None = None
+    numeric_max: float | None = None
+    date_min: str | None = None
+    date_max: str | None = None
+    unique_tracking_capped: bool = False
 
     def update(self, series: pd.Series) -> None:
         self.total_values += int(len(series))
         null_count = int(series.isna().sum())
         self.null_count += null_count
         self.non_null_count += int(len(series) - null_count)
-        self.inferred_type_votes[_infer_series_type(series)] += 1
+        inferred_type = _infer_series_type(series)
+        self.inferred_type_votes[inferred_type] += 1
+        self._update_value_context(series)
+        self._update_range_context(series, inferred_type)
 
     def to_dict(self) -> dict[str, Any]:
         if not self.inferred_type_votes:
@@ -49,12 +60,64 @@ class _ColumnProfile:
 
         return {
             "name": self.name,
+            "technical_type": inferred_type,
             "inferred_type": inferred_type,
             "total_values": self.total_values,
             "non_null_count": self.non_null_count,
             "null_count": self.null_count,
             "null_percentage": null_percentage,
+            "unique_count": len(self.value_counts),
+            "unique_count_is_capped": self.unique_tracking_capped,
+            "top_5_values": _counter_to_ranked_values(self.value_counts.most_common(5)),
+            "bottom_5_values": _counter_to_ranked_values(
+                sorted(self.value_counts.items(), key=lambda item: (item[1], item[0]))[:5]
+            ),
+            "representative_samples": list(self.representative_samples),
+            "numeric_min": self.numeric_min,
+            "numeric_max": self.numeric_max,
+            "date_min": self.date_min,
+            "date_max": self.date_max,
         }
+
+    def _update_value_context(self, series: pd.Series) -> None:
+        non_null = series.dropna()
+        for value in non_null:
+            normalized = _safe_profile_value(value)
+            if not normalized:
+                continue
+
+            if len(self.representative_samples) < 5 and normalized not in self.representative_samples:
+                self.representative_samples.append(normalized)
+
+            if normalized in self.value_counts or len(self.value_counts) < self.max_tracked_values:
+                self.value_counts[normalized] += 1
+            else:
+                self.unique_tracking_capped = True
+
+    def _update_range_context(self, series: pd.Series, inferred_type: str) -> None:
+        non_null = series.dropna()
+        if non_null.empty:
+            return
+
+        if inferred_type == "numeric":
+            numeric = pd.to_numeric(non_null, errors="coerce").dropna()
+            if numeric.empty:
+                return
+            current_min = float(numeric.min())
+            current_max = float(numeric.max())
+            self.numeric_min = current_min if self.numeric_min is None else min(self.numeric_min, current_min)
+            self.numeric_max = current_max if self.numeric_max is None else max(self.numeric_max, current_max)
+
+        if inferred_type == "datetime":
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                dates = pd.to_datetime(non_null, errors="coerce").dropna()
+            if dates.empty:
+                return
+            current_min = dates.min().isoformat()
+            current_max = dates.max().isoformat()
+            self.date_min = current_min if self.date_min is None else min(self.date_min, current_min)
+            self.date_max = current_max if self.date_max is None else max(self.date_max, current_max)
 
 
 class DataSanitizer:
@@ -335,6 +398,18 @@ def _normalize_headers(raw_headers: tuple[Any, ...]) -> list[str]:
         headers.append(header)
 
     return headers
+
+
+def _safe_profile_value(value: Any, max_length: int = 120) -> str:
+    text = str(value).strip()
+    text = " ".join(text.split())
+    if len(text) <= max_length:
+        return text
+    return f"{text[:max_length]}..."
+
+
+def _counter_to_ranked_values(values: list[tuple[str, int]]) -> list[dict[str, Any]]:
+    return [{"value": value, "count": count} for value, count in values]
 
 
 def _infer_series_type(series: pd.Series) -> str:

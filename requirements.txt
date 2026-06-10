@@ -1,2 +1,5 @@
 pandas
 openpyxl
+openai
+PyPDF2
+python-docx

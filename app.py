@@ -8,18 +8,27 @@ import sys
 import webbrowser
 from pathlib import Path
 
-from db_watchman import DataSanitizer
 from db_watchman.logging_config import configure_logging
-from db_watchman.report_builder import build_profile_report
+from db_watchman.sanitizer_logic import SUPPORTED_EXTENSIONS, SanitizerOrchestrator
 
-SUPPORTED_EXTENSIONS = {".csv", ".xls", ".xlsx", ".xlsm"}
 logger = logging.getLogger(__name__)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run DB Watchman Phase 1 profiler.")
     parser.add_argument("--file", type=Path, default=None, help="Optional dataset path")
-    parser.add_argument("--chunk-size", type=int, default=100_000)
+    parser.add_argument("--chunk-size", type=int, default=10_000)
+    parser.add_argument("--no-ai", action="store_true", help="Skip NVIDIA AI and use local fallback")
+    parser.add_argument(
+        "--non-interactive",
+        action="store_true",
+        help="Automatically choose recommended columns for AI analysis",
+    )
+    parser.add_argument(
+        "--no-prompt-preview",
+        action="store_true",
+        help="Do not print the AI prompt preview to the console",
+    )
     parser.add_argument("--no-open", action="store_true", help="Do not open the HTML report")
     args = parser.parse_args()
 
@@ -31,20 +40,28 @@ def main() -> int:
         return 0
 
     if selected_file.suffix.lower() not in SUPPORTED_EXTENSIONS:
-        _show_error("Only excel and csv are allowed.")
+        _show_error("Only CSV, Excel, PDF, and Word documents are allowed.")
         logger.warning("Rejected unsupported file type | file=%s", selected_file)
         return 1
 
     try:
-        sanitizer = DataSanitizer(chunk_size=args.chunk_size)
-        profile = sanitizer.profile_dataset(selected_file)
-        report_path = build_profile_report(profile)
+        orchestrator = SanitizerOrchestrator(
+            chunk_size=args.chunk_size,
+            use_ai=not args.no_ai,
+            interactive=not args.non_interactive,
+            show_prompt=not args.no_prompt_preview,
+        )
+        result = orchestrator.run(selected_file)
+        report_path = result.report_path
     except Exception as exc:
         logger.exception("DB Watchman profile run failed | file=%s", selected_file)
         _show_error(f"Analysis failed: {exc}")
         return 1
 
-    message = f"Analysis completed successfully.\n\nReport generated:\n{report_path.resolve()}"
+    message = (
+        "Analysis completed successfully.\n\n"
+        f"Report generated:\n{report_path.resolve()}"
+    )
     logger.info(message.replace("\n", " | "))
     _show_info(message)
 
@@ -68,11 +85,13 @@ def _ask_for_dataset() -> Path | None:
     root.attributes("-topmost", True)
 
     file_name = filedialog.askopenfilename(
-        title="Select a CSV or Excel file for DB Watchman",
+        title="Select a CSV, Excel, PDF, or Word file for DB Watchman",
         filetypes=[
-            ("CSV and Excel files", "*.csv *.xls *.xlsx *.xlsm"),
+            ("Supported files", "*.csv *.xls *.xlsx *.xlsm *.pdf *.docx"),
             ("CSV files", "*.csv"),
             ("Excel files", "*.xls *.xlsx *.xlsm"),
+            ("PDF files", "*.pdf"),
+            ("Word files", "*.docx"),
             ("All files", "*.*"),
         ],
     )

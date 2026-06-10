@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sanitization Audit: Defects Data</title>
+  <style>
+    :root {
+      --ink: #17212b;
+      --muted: #65727f;
+      --line: #dce3e8;
+      --panel: #ffffff;
+      --bg: #f4f7f8;
+      --accent: #0f8b8d;
+      --warning: #d95d39;
+      --healthy: #1f8f5f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    .hero {
+      color: white;
+      background:
+        linear-gradient(120deg, rgba(23, 33, 43, 0.96), rgba(15, 139, 141, 0.92)),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.08) 0 1px, transparent 1px 64px);
+      padding: 34px 40px 30px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 34px;
+      font-weight: 760;
+      letter-spacing: 0;
+    }
+    .hero p {
+      margin: 4px 0;
+      color: rgba(255,255,255,0.88);
+      font-size: 15px;
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 24px 42px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi, .panel, .health-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: 0 10px 28px rgba(23, 33, 43, 0.06);
+    }
+    .kpi {
+      padding: 17px;
+      min-height: 102px;
+    }
+    .kpi span {
+      color: var(--muted);
+      display: block;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .kpi strong {
+      display: block;
+      font-size: 25px;
+      line-height: 1.1;
+    }
+    .panel {
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .panel h2, section h2 {
+      margin: 0 0 14px;
+      font-size: 19px;
+      letter-spacing: 0;
+    }
+    .audit-body {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 10px 28px rgba(23, 33, 43, 0.06);
+    }
+    .health-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      border-left: 6px solid var(--accent);
+      padding: 18px;
+      margin: 14px 0 18px;
+    }
+    .health-card strong {
+      font-size: 28px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 18px;
+    }
+    th, td {
+      border-bottom: 1px solid var(--line);
+      padding: 11px 10px;
+      text-align: left;
+      font-size: 14px;
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #f8fafb;
+    }
+    ul, ol {
+      padding-left: 22px;
+    }
+    .footer {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 18px;
+    }
+    @media (max-width: 850px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero {
+        padding: 26px 22px;
+      }
+      main {
+        padding: 18px 14px 32px;
+      }
+      .health-card {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="hero">
+    <h1>Sanitization Audit: Defects Data</h1>
+    <p>File: defects_data.csv</p>
+    <p>Run ID: 4f4b6221-731b-44a7-8e8a-3a0c015c14b0 | Generated: 2026-06-10 07:37:34</p>
+  </section>
+  <main>
+    <section class="kpi-grid">
+      <div class="kpi">
+  <span>Analysis source</span>
+  <strong>Local fallback rules</strong>
+</div>
+      <div class="kpi">
+  <span>Records/pages</span>
+  <strong>1,000</strong>
+</div>
+      <div class="kpi">
+  <span>Columns</span>
+  <strong>8</strong>
+</div>
+      <div class="kpi">
+  <span>File type</span>
+  <strong>STRUCTURED</strong>
+</div>
+    </section>
+    <section class="audit-body">
+      <section>
+  <h2>Rule-Based Sanitization Audit</h2>
+  <div class="health-card">
+    <strong>Healthy</strong>
+    <span>0.00% estimated junk risk from local rules</span>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Column</th><th>Semantic Type</th><th>Technical Type</th><th>Null %</th><th>Risk</th></tr>
+    </thead>
+    <tbody><tr><td>defect_location</td><td>Location</td><td>object/text</td><td>0.00%</td><td>Healthy</td></tr><tr><td>inspection_method</td><td>Free Text</td><td>object/text</td><td>0.00%</td><td>Warning</td></tr><tr><td>defect_type</td><td>Status/Category</td><td>object/text</td><td>0.00%</td><td>Healthy</td></tr><tr><td>severity</td><td>Status/Category</td><td>object/text</td><td>0.00%</td><td>Healthy</td></tr></tbody>
+  </table>
+  <p>No external AI call was made. Add NVIDIA credentials to enable high-reasoning analysis.</p>
+</section>
+    </section>
+    <p class="footer">DB Watchman Phase 1 audit report. External AI payloads are prompt-previewed locally and raw payloads are not written to logs.</p>
+  </main>
+</body>
+</html>

@@ -4,6 +4,7 @@ __pycache__/
 *.py[cod]
 
 logs/
+prompt_previews/
 
 .pytest_cache/
 .mypy_cache/
@@ -19,3 +20,10 @@ New Joinee- Data Sheet .xls
 
 *.tmp
 *.log
+
+# Local external API configuration. Keep secrets out of Git.
+config/local.properties
+
+# Local reports that may contain personal or financial document content.
+reports/db_watchman_audit_employment_letter_*.html
+reports/db_watchman_audit_federal_return_*.html
